@@ -1,4 +1,5 @@
 import UniversalProofSearch.Closure
+import UniversalProofSearch.Congruence
 import UniversalProofSearch.DecisionDiagram
 import UniversalProofSearch.Sequent
 
@@ -8,6 +9,7 @@ open Lean Meta
 inductive Engine where
   | all
   | closure
+  | congruence
   | sequent
   | bdd
   | enumeration
@@ -16,6 +18,7 @@ inductive Engine where
 def Engine.parse : String → Except String Engine
   | "all" => .ok .all
   | "closure" => .ok .closure
+  | "congruence" => .ok .congruence
   | "sequent" => .ok .sequent
   | "bdd" => .ok .bdd
   | "enumeration" => .ok .enumeration
@@ -37,6 +40,8 @@ def deduce (target : Expr) (cfg : ExactConfig := {}) (premises : Array Expr := #
       if let some proof ← reflexivity body then
         return some { proof, method := "reflexivity" }
       if let some d ← Closure.prove body cfg.height premises then return some d
+    if cfg.engine == .all || cfg.engine == .congruence then
+      if let some d ← Congruence.prove body premises then return some d
     if cfg.engine == .sequent then return ← Sequent.prove body premises
     if cfg.engine == .all || cfg.engine == .bdd then
       if let some diagram ← DecisionDiagram.prove body premises then

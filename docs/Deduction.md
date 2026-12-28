@@ -72,3 +72,18 @@ sequence of diagram conversions.
 Select `--engine sequent` for constructive reconstruction alone or
 `--engine bdd` for the direct diagram certificate. In batch measurements,
 compare both the search time and the time spent replaying the exported proof.
+
+## Ground congruence
+
+The equality engine interns subterms in goals and hypotheses. Its disjoint
+sets store an equality proof on every parent edge. Path compression composes
+the proofs. Union by size retires one class and enqueues its parent
+applications for reindexing. The signature of `f x` is the pair of current
+representatives for `f` and `x`. A signature collision is explained by
+congruence, with equalities for the function and the argument.
+
+The direction matters. From `a = b` one may conclude `f a = f b`.
+The converse needs injectivity. The engine can also move a proof of
+`P a` across `a = b` or close a conflict with a disequality. For dependent
+functions it only applies function equality at the same argument. General
+dependent transport is outside this procedure.
