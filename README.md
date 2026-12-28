@@ -25,3 +25,7 @@ lake env lean --run Tests/Enumeration.lean
 
 No third-party Lean packages are needed. The compiler version is pinned in
 `lean-toolchain`.
+
+The [certificate grammar](docs/Certificates.md) now has checked encoding and
+coverage proofs, a kernel interpreter and a transitive axiom audit. Run
+`lake env lean --run Tests/Kernel.lean` to test that boundary.
