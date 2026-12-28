@@ -1,6 +1,11 @@
 name = "UniversalProofSearch"
 version = "0.1.0"
-defaultTargets = ["UniversalProofSearch"]
+defaultTargets = ["upse"]
 
 [[lean_lib]]
 name = "UniversalProofSearch"
+
+[[lean_exe]]
+name = "upse"
+root = "Main"
+supportInterpreter = true

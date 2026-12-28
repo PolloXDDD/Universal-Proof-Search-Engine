@@ -1,31 +1,64 @@
 # Universal Proof Search Engine
 
-A Lean 4 proof search engine under development. The design uses exact deduction
-and fair certificate enumeration. The goal is to generate proofs and check them
-in Lean without learned policies, relevance cutoffs, or a remote prover.
+UPSE searches for a proof of a closed Lean 4 proposition. It emits a Lean file,
+checks the candidate directly with the kernel, and replays the emitted
+declaration in the original environment. A successful file can be checked by
+ordinary Lean without this project.
 
-## First milestone
+## Run
 
-The [enumerator](UniversalProofSearch/Enumeration.lean) assigns each finite
-ordered binary tree a size layer and a rank. A layer is a compact sum of
-Cartesian products, so workers can unrank individual trees independently.
-The first layers have 1, 1, 2, 5, 14, 42 and 132 elements.
-
-Lean checks theorems about coverage, revisiting each tree with increasing
-allowances, and assigning ranks to workers. These are properties of the
-enumeration. The certificate interpreter and the end-to-end checker are
-separate components.
-
-With [Elan](https://lean-lang.org/install/) installed, run
+Install [Elan](https://lean-lang.org/install/), then run these commands at the
+repository root. The compiler is pinned in `lean-toolchain`. No external Lean
+packages, network service or trained model are required.
 
 ```sh
 lake build
-lake env lean --run Tests/Enumeration.lean
+lake exe upse --name keepLeft --jobs 2 --output Proof.lean '∀ p q : Prop, p → q → p'
+lean Proof.lean
 ```
 
-No third-party Lean packages are needed. The compiler version is pinned in
-`lean-toolchain`.
+See [the generated theorem](examples/KeepLeft.lean). Omit `--output` to print the
+source. Existing output files are preserved.
 
-The [certificate grammar](docs/Certificates.md) now has checked encoding and
-coverage proofs, a kernel interpreter and a transitive axiom audit. Run
-`lake env lean --run Tests/Kernel.lean` to test that boundary.
+```sh
+lake exe upse --json '∀ p : Prop, p → p'
+lake exe upse --unbounded --jobs 2 '∀ p q : Prop, p → q → p'
+lake exe upse --max-size 8 'False'
+lake exe upse --help
+```
+
+The default size limit is 10. A bounded search can return `unknown` or
+`timeout`. Neither implies falsehood. With `--unbounded` the enumerator has no
+last layer. It can run forever. The number of trees grows at the Catalan rate.
+
+## Many requests
+
+Use the JSON Lines interface to pay the cost of loading Lean once. Each line
+uses the same imports and a fresh proof environment. Errors are local to one
+request. Responses include a proof, axiom dependencies, an enumeration
+address, counters, and separate elaboration, search and replay times in
+microseconds. Single-request exit codes are 0 for a proof, 1 for a budget
+limit and 2 for errors.
+
+```sh
+lake exe upse --batch --import Init <<'JSON'
+{"goal":"∀ p : Prop, p → p"}
+{"name":"keepLeft","goal":"∀ p q : Prop, p → q → p"}
+JSON
+```
+
+Treat input as trusted Lean source. Lean term elaboration and imports can
+execute programs. This CLI is for local use and provides no sandbox.
+
+## Guarantees and tests
+
+Read [Certificate coverage](docs/Certificates.md) for the formal grammar,
+fairness argument, assumptions and limits. The implementation uses exact
+deduction and a random-access enumeration. It has no learned policy or
+relevance cutoff.
+
+```sh
+lake env lean --run Tests/Enumeration.lean
+lake env lean --run Tests/Kernel.lean
+lake env lean --run Tests/Exhaustive.lean
+```

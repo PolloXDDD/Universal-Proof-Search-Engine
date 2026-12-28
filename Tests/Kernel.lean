@@ -9,7 +9,7 @@ unsafe def main : IO Unit := do
   let target ← elaborate env "∀ p : Prop, p → p"
   let code : Certificate := .intro (.intro (.var 0))
   let some decoded := Certificate.decode code.encode | throw <| IO.userError "decode failed"
-  let .ok proof := decoded.interpret #[] 100 0 (some target)
+  let .ok proof := decoded.interpret (Thunk.mk fun _ => #[]) 100 0 (some target)
     | throw <| IO.userError "interpretation failed"
   let .ok checked := checkTerm env `identityProof target proof
     | throw <| IO.userError "kernel rejection"

@@ -13,7 +13,8 @@ open Lean
 
 /-- A declaration's index is fixed for the duration of a search. -/
 def alphabet (env : Environment) : Array Name :=
-  (env.constants.fold (fun acc n _ => acc.push n) #[]).qsort Name.lt
+  let imported := env.header.moduleData.foldl (fun names m => names ++ m.constNames) #[]
+  env.constants.foldStage2 (fun names n _ => names.push n) imported
 
 namespace Certificate
 
@@ -23,14 +24,14 @@ inductive Failure where
   | resource
   deriving BEq, Repr
 
-private def symbol (names : Array Name) (i : Nat) : Except Failure Name :=
-  match names[i]? with
+private def symbol (names : Thunk (Array Name)) (i : Nat) : Except Failure Name :=
+  match names.get[i]? with
   | some n => .ok n
   | none => .error .malformed
 
 /-- Interpret one certificate. Only `intro` reads an expected type. All domains
 can also be written explicitly. Numeric universe levels are unary in the kernel. -/
-def interpret (names : Array Name) (limit : Nat) (depth : Nat)
+def interpret (names : Thunk (Array Name)) (limit : Nat) (depth : Nat)
     (expected : Option Expr) : Certificate → Except Failure Expr
   | .var i => if i < depth then .ok (.bvar i) else .error .malformed
   | .app f x => do
@@ -109,6 +110,16 @@ def audit (env : Environment) (name : Name) : IO (Array Name) := do
   unless disallowed.isEmpty do
     throw <| IO.userError s!"nonstandard axiom dependencies: {disallowed}"
   return deps
+
+/-- Universe arity is fixed by the environment. A mismatch can never be
+repaired by increasing the kernel allowance. -/
+def validArities (env : Environment) (term : Expr) : Bool :=
+  (term.find? fun e => match e with
+    | .const name levels =>
+      match env.find? name with
+      | some info => info.levelParams.length != levels.length || info.isUnsafe
+      | none => true
+    | _ => false).isNone
 
 /-- Explicitly check, even if the calling environment has debugging options set. -/
 def checkTerm (env : Environment) (name : Name) (target proof : Expr)

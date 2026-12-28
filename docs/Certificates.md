@@ -1,7 +1,7 @@
 # Certificate coverage
 
 Fix a Lean environment, a closed proposition with numeric universe levels, and
-the sorted array of declaration names from that environment. A certificate is
+the declaration names in module order, followed by local declarations. A certificate is
 an element of [the inductive grammar](../UniversalProofSearch/Certificate.lean).
 Its atoms are de Bruijn indices, sorts, constants with universe instantiations,
 and natural or string literals. It can use applications, explicit lambda and
