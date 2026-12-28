@@ -1,4 +1,6 @@
 import UniversalProofSearch.Closure
+import UniversalProofSearch.DecisionDiagram
+import UniversalProofSearch.Sequent
 
 namespace UniversalProofSearch
 open Lean Meta
@@ -6,12 +8,16 @@ open Lean Meta
 inductive Engine where
   | all
   | closure
+  | sequent
+  | bdd
   | enumeration
   deriving BEq, Inhabited
 
 def Engine.parse : String → Except String Engine
   | "all" => .ok .all
   | "closure" => .ok .closure
+  | "sequent" => .ok .sequent
+  | "bdd" => .ok .bdd
   | "enumeration" => .ok .enumeration
   | s => .error s!"unknown engine '{s}'"
 
@@ -31,6 +37,21 @@ def deduce (target : Expr) (cfg : ExactConfig := {}) (premises : Array Expr := #
       if let some proof ← reflexivity body then
         return some { proof, method := "reflexivity" }
       if let some d ← Closure.prove body cfg.height premises then return some d
+    if cfg.engine == .sequent then return ← Sequent.prove body premises
+    if cfg.engine == .all || cfg.engine == .bdd then
+      if let some diagram ← DecisionDiagram.prove body premises then
+        if cfg.engine == .bdd then return some diagram
+        -- A true diagram permits a compact reconstruction. If constructive
+        -- derivation fails, refute the negated goal before using the full DAG.
+        for classical in [false, true] do
+          if let some d ← Sequent.prove body premises classical then
+            let metrics := { d.metrics with
+              nodes := diagram.metrics.nodes
+              applications := diagram.metrics.applications
+              merged := diagram.metrics.merged
+              cacheHits := d.metrics.cacheHits + diagram.metrics.cacheHits }
+            return some { d with metrics }
+        return some diagram
     return none
 
 end UniversalProofSearch

@@ -42,13 +42,16 @@ private structure Graph where
   order : Array Expr := #[]
 
 private partial def visit (e : Expr) : StateM Graph Unit := do
-  if !e.isApp then return
+  if !e.isApp && !e.isLambda then return
   if (← get).seen.contains e then
     modify fun s => { s with many := s.many.insert e }
     return
   modify fun s => { s with seen := s.seen.insert e }
-  visit e.appFn!
-  visit e.appArg!
+  if e.isLambda then
+    visit e.bindingBody!
+    return
+  -- Partial application spines encode implicit arguments and are not lemmas.
+  for arg in e.getAppArgs do visit arg
   modify fun s => { s with order := s.order.push e }
 
 /-- Introduce a local lemma for a proof used by multiple parents. Extracted
@@ -59,8 +62,10 @@ def compress (root : Expr) : MetaM (Expr × Nat) := do
   let mut refs : Std.HashMap Expr Expr := {}
   let mut lets : Array (Expr × Expr × Expr) := #[]
   for e in g.order do
-    if g.many.contains e && !e.hasLooseBVars && (← isProof e) then
+    if !g.many.contains e || e.hasLooseBVars then continue
+    if ← isProof e then
       let type ← inferType e
+      if type.isForall then continue
       let value := e.replace (fun x => refs[x]?)
       let alias := mkFVar (← mkFreshFVarId)
       lets := lets.push (alias, type, value)

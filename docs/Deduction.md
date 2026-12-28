@@ -41,3 +41,34 @@ A topological pass counts incoming edges once per distinct parent. A compound
 proof needed by several parents is named by a local `let` in the emitted
 certificate. For the example above, the proof of `Q` is emitted once.
 No lemma added during one request silently becomes an axiom in another.
+
+## Propositional equivalence and proof reconstruction
+
+The decision diagram engine assigns variables by first occurrence. Reduced
+ordered binary decision diagrams intern each triple of variable, high child
+and low child. Equal children eliminate a test. An Apply table stores a Lean
+equality proof with each operation on two node IDs. For example, it can
+recognize both orders of a conjunction as one Boolean function. These
+conversions use classical reasoning and propositional extensionality.
+Non-logical expressions act as independent atoms. A non-true root says
+nothing conclusive about the original typed problem.
+
+A direct equality proof can be much larger than the diagram. In the default
+mode, a true root also enables a second certificate compiler. It builds a
+constructive sequent proof using invertible rules and the contraction-free
+implication cases. If needed it proves absurdity under the negated goal and
+uses classical double negation elimination. This last step uses the
+propositional form of Glivenko's theorem as motivation. Every generated term
+is checked. The engine makes no such completeness claim for predicate logic.
+
+The sequent compiler assigns a symbolic proof variable to each formula.
+When a rule succeeds it takes the free proof variables of the result as a
+bit mask. A later obligation with the same conclusion and a superset of that
+mask can reuse the open term by substitution. Failures are local to an exact
+context. Beta reduction removes temporary applications introduced by the
+implication rules. This gives a short alternative to serializing the whole
+sequence of diagram conversions.
+
+Select `--engine sequent` for constructive reconstruction alone or
+`--engine bdd` for the direct diagram certificate. In batch measurements,
+compare both the search time and the time spent replaying the exported proof.

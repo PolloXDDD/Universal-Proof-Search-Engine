@@ -68,3 +68,9 @@ exhaustive traversal. Use `--engine enumeration` to inspect the universal
 schedule alone or `--engine closure` to measure the finite deduction rules.
 Run `lake env lean --run Tests/Closure.lean` to check implication cycles,
 existential witnesses, projections, and shared proof terms.
+
+The propositional engines have separate `--engine sequent` and `--engine bdd`
+modes. The default uses the decision diagram to validate Boolean equivalence
+and reconstructs a shorter proof with reusable sequent lemmas. After building,
+`python3 Tests/truth_tables.py --count 5000` compares the results against
+independent truth tables (Python 3.10 or later).

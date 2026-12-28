@@ -107,6 +107,8 @@ def exportTerm (env : Environment) (name : Name) (goal : String) (target value :
   for explicit in [false, true] do
     try
       let text ← prettyTerm env value explicit
+      if !explicit && (value.find? (·.isConstOf ``Classical.propDecidable)).isSome then
+        return ← replay env name goal target ("by\n  classical\n  exact (\n" ++ indent (indent text) ++ "\n  )") imports
       return ← replay env name goal target text imports
     catch _ => pure ()
   replay env name goal target s!"by_elab return {Reify.expr value}" imports
