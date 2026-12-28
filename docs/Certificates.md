@@ -45,3 +45,46 @@ requires each finite step to finish and sufficient resources for the target
 certificate. Kernel execution, the runtime, input elaboration, and rendering
 are outside the abstract coverage proof. An interruption or a resource
 failure is never a proof of impossibility.
+
+## A dense traversal of exactly the same sizes
+
+The [compact grammar](../UniversalProofSearch/Compact/Grammar.lean) can skip
+entire families of malformed codes before constructing a single tree.
+It uses one row per sum of term cost and binder depth. Row `n` stores
+the blocks
+
+```text
+  depth d = 0, ..., n
+  cost  s = n - d
+```
+
+Every explicit subterm has a strictly smaller sum. For example, a lambda
+pays six nodes before its two children split the remaining cost. Its body
+gains one binder. The row of the body is still earlier than the parent row.
+Thus a new layer needs only one additional row. Each block stores a count
+and an unranking function. An application splits its budget in every
+possible way between the function and its argument, taking the Cartesian
+product at each split. The same construction indexes levels and vectors of
+levels. A variable block contains precisely those indices below the current
+depth with the designated cost.
+
+Only the outer spine can contain `intro`. At cost `n` with `k` available
+target binders, sum the blocks for depths zero through `min n k`, prefixing
+each selected term by that many introductions. The implementation counts
+binders in the actual expected expression, including through metadata.
+
+* [Certificate.cost_eq and Certificate.scoped_of_interpret](../UniversalProofSearch/Compact/Scope.lean)
+  establish equality with the original tree size and necessity of the scope
+  conditions, respectively.
+* [Compact.coverage](../UniversalProofSearch/Compact/Coverage.lean) shows that
+  every certificate meeting the scope conditions occurs in its dense block.
+  `Compact.reachable` therefore covers **every successful interpretation**.
+  `Compact.eventual` composes this result with eventual acceptance.
+* [The differential test](../Tests/Compact.lean) independently decodes all
+  290,512 raw trees through size 12. It compares sets at five different
+  binder depths, checking sizes, duplicates, omissions and exact counts.
+
+The ordinal within a layer depends on the schedule. Cost and the encoded
+tree do not. Scope is only a necessary condition. A dense rank can still
+refer to a missing declaration, an ill-typed expression, an unsafe dependency
+or a theorem of the wrong type.

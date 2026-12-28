@@ -64,7 +64,7 @@ namespace Certificate
 
 open Tree
 
-private def tag (n : Nat) (payload : Tree) :=
+def tag (n : Nat) (payload : Tree) :=
   node (node (node leaf leaf) (number n)) payload
 
 def encode : Certificate → Tree
