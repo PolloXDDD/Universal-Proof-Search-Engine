@@ -20,11 +20,11 @@ private structure Bound where
   proof : Expr
   deriving Inhabited
 
-private inductive Relation where
+inductive Relation where
   | le | lt | eq
   deriving BEq
 
-private def relation? (t : Expr) : Option (Domain × Relation × Expr × Expr) := do
+def relation? (t : Expr) : Option (Domain × Relation × Expr × Expr) := do
   let t := t.consumeMData
   if let some (α,a,b) := t.eq? then return (← domain? α,.eq,a,b)
   if t.getAppNumArgs == 4 then
@@ -78,7 +78,7 @@ private def bounds (d : Domain) (premises : Array Expr) : MetaM (Array Bound) :=
         result := result.push ⟨b,a,mkApp3 le b a (← mkEqSymm h)⟩
   return result
 
-private def factors (vars : Array Expr) (mon : Mon) (halve := false) :
+def factors (vars : Array Expr) (mon : Mon) (halve := false) :
     MetaM (Option Expr) := do
   let mut rest := mon
   let mut val : Option Expr := none

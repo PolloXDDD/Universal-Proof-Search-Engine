@@ -16,9 +16,10 @@ Options
   --name ID          Theorem name (default: generatedProof)
   --import MODULE    Import a trusted Lean module. Repeatable, default: Lean
   --engine NAME      all (default), closure, congruence, sequent, bdd,
-                     decide, polynomial, elimination, rewrite, induction,
+                     decide, polynomial, elimination, witness, rewrite, induction,
                      enumeration
   --height N         Dependent application and rewrite depth (default: 3)
+  --numerals N       Enumerate Nat and Int witnesses up to magnitude N (default: 16)
   --max-size N       Last exhaustive tree size, inclusive (default: 10)
   --unbounded        Remove the size limit and wait for a proof
   --jobs N           Number of workers for each layer (default: 1)
@@ -58,6 +59,8 @@ def parse (args : List String) (a : Args := {}) : Except String Args := do
   | "--engine" :: e :: rest => parse rest { a with settings.engine := ← Engine.parse e }
   | "--height" :: n :: rest =>
     parse rest { a with settings.height := ← natural "--height" n }
+  | "--numerals" :: n :: rest =>
+    parse rest { a with settings.numerals := ← natural "--numerals" n }
   | "--max-size" :: n :: rest =>
     parse rest { a with settings.maxSize := some (← natural "--max-size" n) }
   | "--timeout-ms" :: n :: rest =>

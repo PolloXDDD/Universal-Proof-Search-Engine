@@ -122,3 +122,38 @@ The [resulting theorem](../examples/Accumulator.lean) imports only the
 definitions and Lean's initialization library. The proof contains an
 explicit recursor, a rewrite with the generalized induction hypothesis and
 a reflected arithmetic identity.
+
+## Constructing witnesses
+
+For a goal `∃ x, P x`, the engine instantiates the predicate with a fresh
+symbol and computes finite sets of solutions by the following rules.
+
+1. Invert the first-order pattern in each fact. Repeated occurrences of
+   the witness must match the same expression. A bound variable cannot
+   escape its scope.
+2. Normalize arithmetic equality boundaries to a polynomial in the
+   witness and the remaining data. For `a*x + q = 0`, divide every
+   coefficient of `-q` by `a` exactly. Reject negative coefficients for
+   natural witnesses. For `a*x^k + b = 0`, binary search gives exact
+   integral roots, including both signs when appropriate.
+   Strict order on these discrete types adds one to the smaller side.
+3. Construct inhabitants using the current locals and the inductive
+   constructors of the domain. At each field, use the type obtained after
+   instantiating earlier fields. `--height` bounds constructor depth.
+4. For natural and integer domains, iterate magnitudes from zero to
+   `--numerals` (default 16). A constructor chain and the corresponding
+   numeral share one slot. This limit is independent of symbolic solutions.
+
+For instance, `2*k + 2 = a*a + a*a + 4*b + 10` yields the expression
+`a^2 + 2*b + 4` by division. The [proof](../examples/Witness.lean)
+then uses reflection to check the instantiated equality.
+
+Every solution requires a proof of the full predicate. A boundary from one
+conjunct can fail another conjunct. A closed predicate whose decision reduces
+to false eliminates just that candidate. Recursive composition uses the
+introduction rules for conjunction, disjunction, equivalence and negation.
+Each descent consumes one unit of a separate fuel initialized to
+`--height + 1`. The complete enumeration does not depend on these rules.
+
+Run `lake env lean --run Tests/Witness.lean` for positive and negative
+examples and 22,528 comparisons with an incremental integer-root oracle.
