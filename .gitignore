@@ -1,0 +1,8 @@
+.lake/
+*.olean
+*.ilean
+*.trace
+*.profraw
+__pycache__/
+.venv/
+build/

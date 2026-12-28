@@ -1,0 +1,6 @@
+name = "UniversalProofSearch"
+version = "0.1.0"
+defaultTargets = ["UniversalProofSearch"]
+
+[[lean_lib]]
+name = "UniversalProofSearch"
