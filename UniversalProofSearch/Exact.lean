@@ -2,6 +2,7 @@ import UniversalProofSearch.Closure
 import UniversalProofSearch.Congruence
 import UniversalProofSearch.DecisionDiagram
 import UniversalProofSearch.Sequent
+import UniversalProofSearch.Polynomial
 
 namespace UniversalProofSearch
 open Lean Meta
@@ -10,6 +11,8 @@ inductive Engine where
   | all
   | closure
   | congruence
+  | polynomial
+  | decide
   | sequent
   | bdd
   | enumeration
@@ -19,6 +22,8 @@ def Engine.parse : String → Except String Engine
   | "all" => .ok .all
   | "closure" => .ok .closure
   | "congruence" => .ok .congruence
+  | "polynomial" => .ok .polynomial
+  | "decide" => .ok .decide
   | "sequent" => .ok .sequent
   | "bdd" => .ok .bdd
   | "enumeration" => .ok .enumeration
@@ -42,6 +47,10 @@ def deduce (target : Expr) (cfg : ExactConfig := {}) (premises : Array Expr := #
       if let some d ← Closure.prove body cfg.height premises then return some d
     if cfg.engine == .all || cfg.engine == .congruence then
       if let some d ← Congruence.prove body premises then return some d
+    if cfg.engine == .all || cfg.engine == .decide then
+      if let some d ← Polynomial.compute body then return some d
+    if cfg.engine == .all || cfg.engine == .polynomial then
+      if let some d ← Polynomial.prove body then return some d
     if cfg.engine == .sequent then return ← Sequent.prove body premises
     if cfg.engine == .all || cfg.engine == .bdd then
       if let some diagram ← DecisionDiagram.prove body premises then
