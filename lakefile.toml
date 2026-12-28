@@ -9,3 +9,7 @@ name = "UniversalProofSearch"
 name = "upse"
 root = "Main"
 supportInterpreter = true
+
+[[lean_lib]]
+name = "Tests"
+roots = ["Tests.Fixtures"]

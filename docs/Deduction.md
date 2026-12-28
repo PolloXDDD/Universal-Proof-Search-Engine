@@ -87,3 +87,38 @@ The converse needs injectivity. The engine can also move a proof of
 `P a` across `a = b` or close a conflict with a disequality. For dependent
 functions it only applies function equality at the same argument. General
 dependent transport is outside this procedure.
+
+## Rewriting and induction
+
+The rewriting pass forms a graph of propositions. An edge is the equality
+proof from applying a hypothesis in one of its two directions. The pass uses
+Lean's rewrite primitive, including its first-match occurrence semantics.
+It discards steps that leave unsolved metavariables. Each reachable expression
+is visited once in breadth-first order up to `--height`. A successful path
+transports a proof of the last vertex back to the initial one. A separate
+function extensionality rule reduces an equality to pointwise equality.
+
+The induction pass enumerates the local data in binder order. For an
+inductive type it instantiates the recursor with a motive from the goal.
+One schema fixes the remaining arguments. The other abstracts the later
+binders into the motive. Existential elimination is also available. Each
+minor premise is checked in its own context with the induction hypotheses
+supplied by Lean. The pass rolls back metavariable assignments after each
+attempt. These finite schemas cover one induction per path.
+
+The [fixture module](../Tests/Fixtures.lean) defines a branching type, several
+tree functions and two recurrences. It supplies no facts about them.
+The accumulator case requires generalization because the recursive call
+changes the second argument. Try it in a fresh build.
+
+```sh
+lake build upse Tests.Fixtures
+lake env .lake/build/bin/upse --import Tests.Fixtures --engine induction \
+  '∀ n a, Workshop.accumulate n a = a + 3*n'
+lake env lean --run Tests/Structural.lean
+```
+
+The [resulting theorem](../examples/Accumulator.lean) imports only the
+definitions and Lean's initialization library. The proof contains an
+explicit recursor, a rewrite with the generalized induction hypothesis and
+a reflected arithmetic identity.

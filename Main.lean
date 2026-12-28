@@ -16,8 +16,9 @@ Options
   --name ID          Theorem name (default: generatedProof)
   --import MODULE    Import a trusted Lean module. Repeatable, default: Lean
   --engine NAME      all (default), closure, congruence, sequent, bdd,
-                     decide, polynomial, elimination or enumeration
-  --height N         Maximum dependent application height (default: 3)
+                     decide, polynomial, elimination, rewrite, induction,
+                     enumeration
+  --height N         Dependent application and rewrite depth (default: 3)
   --max-size N       Last exhaustive tree size, inclusive (default: 10)
   --unbounded        Remove the size limit and wait for a proof
   --jobs N           Number of workers for each layer (default: 1)
