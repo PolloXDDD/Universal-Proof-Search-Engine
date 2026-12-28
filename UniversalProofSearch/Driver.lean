@@ -1,5 +1,6 @@
 import UniversalProofSearch.Exhaustive
 import UniversalProofSearch.Replay
+import UniversalProofSearch.Exact
 
 namespace UniversalProofSearch
 open Lean
@@ -16,7 +17,7 @@ def Session.load (imports : Array Name) : IO Session := do
   let env := env.setMainModule `GeneratedProof
   return ⟨env, imports, Thunk.mk fun _ => alphabet env⟩
 
-structure Settings where
+structure Settings extends ExactConfig where
   maxSize : Option Nat := some 10
   jobs : Nat := 1
   timeoutMs : Option Nat := none
@@ -43,6 +44,7 @@ structure Answer where
   status : String
   method : String
   timing : Timing
+  metrics : Metrics := {}
   enumeration : Exhaustive.Stats := {}
   address : Option Exhaustive.Address := none
   artifact : Option Artifact := none
@@ -51,7 +53,7 @@ structure Answer where
 def Answer.json (r : Answer) (req : Request) : Json := Json.mkObj [
   ("status", toJson r.status), ("name", toJson req.name), ("goal", toJson req.goal),
   ("method", toJson r.method), ("timing", toJson r.timing),
-  ("enumeration", toJson r.enumeration), ("address", toJson r.address),
+  ("metrics", toJson r.metrics), ("enumeration", toJson r.enumeration), ("address", toJson r.address),
   ("source", toJson (r.artifact.map (·.source))),
   ("proof", toJson (r.artifact.map (·.term))),
   ("axioms", toJson (r.artifact.map fun a => a.axioms.map Name.toString))]
@@ -65,6 +67,21 @@ def solve (session : Session) (cfg : Settings) (req : Request) : IO Answer := do
   let target ← elaborate session.env req.goal
   let beginSearch ← IO.monoNanosNow
   let deadlineMs := cfg.timeoutMs.map fun ms => beginSearch / 1000000 + ms
+  if cfg.engine != .enumeration && cfg.timeoutMs != some 0 then
+    let (derivation, _, _) ← (deduce target cfg.toExactConfig).toIO coreContext { env := session.env }
+    if let some d := derivation then
+      let stop ← IO.monoNanosNow
+      let artifact ← exportTerm session.env name req.goal target d.proof session.imports
+      return {
+        status := "proved", method := d.method, metrics := d.metrics
+        timing := ⟨(beginSearch - start) / 1000, (stop - beginSearch) / 1000,
+                   ((← IO.monoNanosNow) - stop) / 1000⟩
+        artifact := some artifact
+      }
+    if !cfg.engine.enumerates then
+      return {
+        status := "unknown", method := "deduction",
+        timing := ⟨(beginSearch - start) / 1000, ((← IO.monoNanosNow) - beginSearch) / 1000, 0⟩}
   let raw ← Exhaustive.search {
     env := session.env, symbols := session.symbols, name, type := target
   } { maxSize := cfg.maxSize, jobs := cfg.jobs, deadlineMs }

@@ -15,6 +15,8 @@ With no argument, the proposition is read from standard input.
 Options
   --name ID          Theorem name (default: generatedProof)
   --import MODULE    Import a trusted Lean module. Repeatable, default: Lean
+  --engine NAME      all, closure or enumeration (default: all)
+  --height N         Maximum dependent application height (default: 3)
   --max-size N       Last exhaustive tree size, inclusive (default: 10)
   --unbounded        Remove the size limit and wait for a proof
   --jobs N           Number of workers for each layer (default: 1)
@@ -51,6 +53,9 @@ def parse (args : List String) (a : Args := {}) : Except String Args := do
   | "--json" :: rest => parse rest { a with json := true }
   | "--batch" :: rest => parse rest { a with batch := true, json := true }
   | "--unbounded" :: rest => parse rest { a with settings.maxSize := none }
+  | "--engine" :: e :: rest => parse rest { a with settings.engine := ← Engine.parse e }
+  | "--height" :: n :: rest =>
+    parse rest { a with settings.height := ← natural "--height" n }
   | "--max-size" :: n :: rest =>
     parse rest { a with settings.maxSize := some (← natural "--max-size" n) }
   | "--timeout-ms" :: n :: rest =>

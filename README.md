@@ -62,3 +62,9 @@ lake env lean --run Tests/Enumeration.lean
 lake env lean --run Tests/Kernel.lean
 lake env lean --run Tests/Exhaustive.lean
 ```
+
+The default engine runs [typed saturation](docs/Deduction.md) before the
+exhaustive traversal. Use `--engine enumeration` to inspect the universal
+schedule alone or `--engine closure` to measure the finite deduction rules.
+Run `lake env lean --run Tests/Closure.lean` to check implication cycles,
+existential witnesses, projections, and shared proof terms.

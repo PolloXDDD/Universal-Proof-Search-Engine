@@ -4,3 +4,4 @@ import UniversalProofSearch.Kernel
 import UniversalProofSearch.Exhaustive
 import UniversalProofSearch.Replay
 import UniversalProofSearch.Driver
+import UniversalProofSearch.Closure
